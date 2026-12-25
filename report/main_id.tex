@@ -1,0 +1,584 @@
+% Laporan Final Project CSCE604029 Grafika Komputer, VERSI BAHASA INDONESIA (format ACM TOG).
+% Isi sama dengan main.tex (versi bahasa Inggris).
+% Kompilasi: pdflatex main_id && bibtex main_id && pdflatex main_id && pdflatex main_id  -> report_id.pdf
+
+\documentclass[acmtog,nonacm]{acmart}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\colorlet{RED}{red}
+
+% Nama bagian bawaan dalam bahasa Indonesia
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\abstractname}{Abstrak}
+\renewcommand{\refname}{Daftar Pustaka}
+\renewcommand{\bibname}{Daftar Pustaka}
+\captionsetup[figure]{name=Gambar}
+\captionsetup[table]{name=Tabel}
+% Pemenggalan kata bahasa Indonesia yang sering muncul
+\setlength{\emergencystretch}{2em}
+\hyphenation{ke-leng-kung-an pe-war-na pe-war-na-an re-tak-an re-mas-an li-pat-an si-mu-la-tor
+ka-ren-a mem-ban-ding-kan di-ra-ta-ra-ta-kan in-ter-po-la-si ra-ster-i-sa-si pe-mal-am-an
+pen-ce-lup-an se-ba-gai pe-ne-li-ti-an ber-ma-lam ga-ris-ga-ris me-ning-gal-kan}
+
+\citestyle{acmauthoryear}
+\raggedbottom
+\emergencystretch=1.5em
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\newcommand{\panel}[3]{\begin{minipage}[t]{#1}\centering\includegraphics[width=\linewidth]{figures/#2}\\[3pt]{\small #3}\end{minipage}}
+
+\begin{document}
+
+\title{Retak Malam dari Lipatan Kain untuk Simulasi Batik Interaktif}
+
+\author{M Naufal Zhafran Rabiul B}
+\affiliation{\institution{NPM 2406361694, Fakultas Ilmu Komputer}\city{Depok}\country{Universitas Indonesia}}
+\author{Yafi Alifuddin}
+\affiliation{\institution{NPM 2406437155, Fakultas Ilmu Komputer}\city{Depok}\country{Universitas Indonesia}}
+\author{Rafalah Izak}
+\affiliation{\institution{NPM 2406417790, Fakultas Ilmu Komputer}\city{Depok}\country{Universitas Indonesia}}
+\author{Josiah Naphta Simorangkir}
+\affiliation{\institution{NPM 2406414593, Fakultas Ilmu Komputer}\city{Depok}\country{Universitas Indonesia}}
+\renewcommand{\shortauthors}{Rabiul B dkk.}
+\authorsaddresses{}
+
+\begin{abstract}
+Batik tulis adalah kerajinan tekstil Indonesia: malam panas digambar pada kain dengan
+\emph{canting}, kain dicelup ke pewarna, lalu malam dilepas dengan air mendidih. Jika kain yang
+sudah dimalam diremas sebelum dicelup, malam yang getas retak dan pewarna merembes ke retakan,
+sehingga muncul urat-urat gelap halus yang menjadi ciri khas batik. Penelitian grafika sebelumnya
+membuat retakan ini dari titik awal acak pada daerah bermalam, tanpa memperhatikan bagaimana kain
+diperlakukan. Kami menyajikan simulator batik interaktif dan \emph{real-time} yang retakannya
+justru berasal dari remasan kain yang disimulasikan. Kain mass-spring dengan energi tekuk
+kuadratik diremas oleh pengguna; kelengkungan utama maksimum di setiap vertex dirasterisasi ke ruang
+tekstur kain, dan malam retak di tempat regangan lentur $\varepsilon=\kappa h/2$ pada lapisan
+malam setebal $h$ melampaui regangan kritis yang bergantung pada kadar parafin. Garis retak
+diambil dengan \emph{non-maximum suppression} dan histeresis sepanjang arah lipatan. Pipeline ini
+juga memodelkan goresan malam dari canting yang mendingin, difusi pewarna anisotropik di serat
+kain, celupan berulang dengan pencampuran warna Beer--Lambert, serta tampilan 3D dengan lapisan
+malam microfacet. Pada lima \emph{seed} remasan, 70,3\% piksel retak kami berada dalam
+$15^\circ$ dari arah lipatan setempat, dibandingkan 16,4\% untuk baseline titik acak dengan luas
+retak yang sama dan 17,1\% jika retakan yang sama dinilai terhadap lipatan dari remasan lain
+(16,7\% untuk orientasi acak seragam). Solver pewarna cocok dengan solusi
+Gaussian analitik dengan galat di bawah 0,07\% dan menjadi divergen tepat setelah batas
+stabilnya.
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+<concept>
+<concept_id>10010147.10010371.10010352.10010379</concept_id>
+<concept_desc>Computing methodologies~Physical simulation</concept_desc>
+<concept_significance>500</concept_significance>
+</concept>
+<concept>
+<concept_id>10010147.10010371.10010372.10010375</concept_id>
+<concept_desc>Computing methodologies~Non-photorealistic rendering</concept_desc>
+<concept_significance>300</concept_significance>
+</concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Computing methodologies~Physical simulation}
+\ccsdesc[300]{Computing methodologies~Non-photorealistic rendering}
+\keywords{batik, retak malam, simulasi kain, difusi pewarna, simulasi interaktif, WebGL}
+
+
+\begin{teaserfigure}
+  \panel{0.325\textwidth}{teaser_a.png}{(a) Kain jadi}\hfill
+  \panel{0.325\textwidth}{teaser_b.png}{(b) Detail retakan}\hfill
+  \panel{0.325\textwidth}{teaser_c.png}{(c) Tampilan 3D}
+  \caption{Motif kawung yang seluruhnya dibuat di simulator. (a) Kain dimalam dengan model canting, diremas tiga kali, dicelup nila, dimalam lagi, dicelup soga, lalu dilorod. (b) Retak utama mengikuti lipatan dari remasan yang disimulasikan. (c) Kain jadi di tampilan 3D \emph{real-time}.}
+  \Description{A dyed batik cloth with a four-petal kawung motif and dark crack lines, a close-up of the cracks, and the cloth hanging in 3D.}
+  \label{fig:teaser}
+\end{teaserfigure}
+
+\maketitle
+
+\section{Pendahuluan}
+Dalam batik tulis, pembatik menggambar pola penahan warna dengan malam cair, mencelup kain ke bak
+pewarna, dan mengulang pemalaman dan pencelupan untuk tiap warna sebelum melepas malam
+(\emph{nglorod}). Pewarna tidak bisa mencapai serat di bawah malam yang utuh, tetapi di tempat
+malam retak pewarna masuk membentuk garis-garis tipis. Retakan ini biasanya sengaja dibuat dengan
+meremas kain yang sudah dimalam (\emph{remukan}), sehingga polanya merekam cara kain dilipat:
+retakan mengikuti lipatan paling tajam, bersilangan di tempat kain diremas dari beberapa arah,
+dan lebih rapat di tempat malam tebal dan getas.
+
+Pembangkit retak batik yang ada memulai retakan dari titik acak di dalam malam lalu
+menumbuhkannya dengan \emph{distance transform} \cite{wyvill2004batik,fang2010batik}. Hasilnya
+berupa gambar statis yang meyakinkan, tetapi susunan retakan tidak bisa menanggapi cara kain
+diperlakukan, dan malamnya sendiri berupa masker masukan, bukan hasil menggambar dengan canting.
+Tujuan kami adalah simulator yang setiap ciri visual kain jadinya berasal dari satu langkah
+proses yang sebenarnya.
+
+Kontribusi kami:
+\begin{itemize}
+\item \textbf{model retak dari lipatan} yang menghubungkan simulasi kain dengan patahnya malam
+melalui regangan lentur lapisan tipis, dengan pengambilan garis retak memakai \emph{non-maximum
+suppression} dan histeresis sepanjang arah lipatan;
+\item \textbf{model canting interaktif} yang lebar, tebal, dan daya resap goresannya bergantung
+pada kecepatan tangan dan suhu malam yang terus mendingin;
+\item \textbf{pipeline lengkap \emph{real-time}} di WebGL2, dari menggambar sampai tampilan 3D,
+dengan evaluasi kuantitatif terhadap baseline titik acak dan terhadap solusi analitik.
+\end{itemize}
+
+\section{Penelitian Terkait}
+\paragraph{Batik dan pewarnaan.}
+Wyvill dkk.~\shortcite{wyvill2004batik} merender retak batik dengan \emph{distance transform}
+dari daerah bermalam; retakan dimulai di titik acak dan cenderung menuju bagian cekung dari tepi.
+Fang dkk.~\shortcite{fang2010batik} menyempurnakan pendekatan \emph{distance transform} yang sama
+untuk pencetakan, dan Liu dan Chen \shortcite{liu2015batik} juga membahas pola cetak batik dengan
+retakan. Yu dkk.~\shortcite{yu2019batik} menggabungkan pembangkitan retak dengan persamaan difusi
+untuk pewarnaan kain tenun polos. Morimoto dan rekan menyimulasikan perpindahan pewarna di kain tenun dengan
+model seluler dan difusi \cite{morimoto2004stain,morimoto2007dyeing} dan memperluasnya ke tie-dye pada kain
+3D yang dilipat \cite{morimoto2009tiedye,morimoto2010isvc}, berangkat dari model aliran pigmen
+untuk cat air \cite{curtis1997watercolor}. Karya-karya itu melipat kain untuk menghalangi
+pewarna; kami justru memakai lipatan untuk mematahkan malam.
+
+\paragraph{Retak.}
+Retak permukaan berbasis fisika mengembangkan medan tegangan pada mesh \cite{iben2009crack}.
+Kasus kami lebih sederhana: malam adalah lapisan tipis yang getas dan dilenturkan oleh kain,
+sehingga regangan permukaannya sebanding dengan kelengkungan dan tebal
+\cite{timoshenko1959plates}, dan jaringan retak dapat diambil dari medan itu dengan teknik
+deteksi tepi Canny \shortcite{canny1986}.
+
+\paragraph{Kain.}
+Kami memakai model mass-spring eksplisit dengan pembatas regangan Provot \cite{provot1995},
+bukan integrasi implisit \cite{baraff1998large}, serta energi tekuk kuadratik mengikuti gagasan
+Bergou dkk.~\shortcite{bergou2006quadratic}. Shading malam memakai distribusi microfacet GGX
+\cite{walter2007microfacet}.
+
+\section{Metode}
+\begin{figure*}[t]
+  \panel{0.325\textwidth}{pipeline_a.png}{(a) Malam}\hfill
+  \panel{0.325\textwidth}{pipeline_b.png}{(b) Remasan ketiga}\hfill
+  \panel{0.325\textwidth}{pipeline_c.png}{(c) Kelengkungan $K$}\par\medskip
+  \panel{0.325\textwidth}{pipeline_d.png}{(d) Retak (detail)}\hfill
+  \panel{0.325\textwidth}{pipeline_e.png}{(e) Celup nila}\hfill
+  \panel{0.325\textwidth}{pipeline_f.png}{(f) Kain jadi}
+  \caption{Pipeline. (a) Malam yang digambar dengan model canting. (b) Kain saat remasan ketiga. (c) Kelengkungan maksimum yang terekam di ruang tekstur. (d) Retakan pada malam. (e) Setelah celup nila. (f) Setelah malam kedua, celup soga, dan nglorod.}
+  \Description{Six images of the cloth, from wax drawing through crumpling, curvature map, cracks and dyeing to the final cloth.}
+  \label{fig:pipeline}
+\end{figure*}
+
+Semua tahap bertukar data melalui tekstur float yang memetakan kain berukuran
+$300\times300$\,mm ke ruang UV (Gambar~\ref{fig:pipeline}): tebal malam $H$ dan daya resap $P$,
+kelengkungan maksimum $K$ dan sudut lipatan $\theta$, peta retak $C$, serta empat konsentrasi
+pewarna $c_i$.
+
+\subsection{Canting dan malam yang mendingin}
+Titik-titik pointer dihaluskan dengan spline Catmull--Rom seragam dan disampel ulang setiap
+0,15\,mm. Malam di dalam canting mendingin dari suhu wajan $T_0$ menurut hukum pendinginan
+Newton,
+\begin{equation}
+T(t) = T_{\mathrm{env}} + (T_0 - T_{\mathrm{env}})\,e^{-t/\tau},
+\end{equation}
+dengan $t$ adalah waktu sejak canting terakhir dicelup ke wajan. Dengan
+$\vartheta=\mathrm{clamp}((T-T_{\min})/(T_{\mathrm{ref}}-T_{\min}))$, lebar goresan
+$w=w_0(0{,}55+0{,}45\vartheta)$ dan daya resap $p=\vartheta^{0{,}7}$. Volume malam kekal: dengan
+debit $Q$ dan kecepatan tangan $v$, tebal malam yang terbentuk adalah $h=Q/(vw)$; jika $h$
+melebihi $h_{\max}=0{,}45$\,mm, tetesan melebar, $w=Q/(v h_{\max})$. Di bawah
+$T_{\min}=52^\circ$C malam membeku di cucuk canting dan tidak ada yang keluar. Setiap sampel
+di-\emph{splat} sebagai quad (instancing) dengan penampang tetesan $h\sqrt{1-(d/r)^2}$, memakai
+blending \texttt{MAX} sehingga $H\leftarrow\max(H, h\sqrt{1-(d/r)^2})$. Kami memakai
+$T_0=78^\circ$C, $T_{\mathrm{env}}=28^\circ$C, $T_{\mathrm{ref}}=85^\circ$C, $\tau=20$\,s,
+$Q=3$\,mm$^3$/s, dan $w_0=1{,}1$\,mm.
+
+\subsection{Remasan dan kelengkungan}
+Kain berupa grid $56\times56$ (jarak $L=5{,}45$\,mm) dengan pegas struktural dan geser, redaman
+pegas, dan pembatas regangan Provot 8\% \cite{provot1995}. Pegas yang melompati satu vertex tidak
+menahan pola papan catur, yang pada implementasi pertama kami muncul sebagai kerutan seukuran
+grid saat kain ditekan. Karena itu kami memakai energi tekuk kuadratik pada Laplacian
+\emph{umbrella},
+\begin{equation}
+E_b=\frac{k_b}{2}\sum_i\Big\|\mathbf{x}_i-\tfrac14\textstyle\sum_{j\in\mathcal N(i)}\mathbf{x}_j\Big\|^2,
+\end{equation}
+yang bernilai nol untuk gerak kaku dan untuk kompresi seragam pada bidang grid datar, serta
+menahan semua panjang gelombang \cite{bergou2006quadratic}. Integrasi memakai Euler simplektik
+dengan 16 substep per frame 60\,Hz.
+
+Remasan terjadi di tangan: selama meremas, gravitasi dan meja dimatikan, vertex tepi digerakkan
+menuju titik pusat acak (45\% sepanjang sumbu acak, 13,5\% tegak lurusnya), dan medan tinggi acak
+yang halus dengan amplitudo 3\,mm memecah simetri. Pengguna juga dapat memegang dan menyeret
+vertex mana pun. Di setiap vertex interior kami menaksir bentuk fundamental kedua
+dengan beda hingga terpusat pada tetangga grid $3\times3$,
+\begin{equation}
+\mathrm{I\!I}=\begin{pmatrix}\mathbf x_{uu}\cdot\mathbf n & \mathbf x_{uv}\cdot\mathbf n\\
+\mathbf x_{uv}\cdot\mathbf n & \mathbf x_{vv}\cdot\mathbf n\end{pmatrix},\qquad
+\mathbf n=\frac{\mathbf x_u\times\mathbf x_v}{\|\mathbf x_u\times\mathbf x_v\|},
+\end{equation}
+dengan $(u,v)$ dalam milimeter kain datar. Karena kain hampir tidak meregang, nilai eigen
+$\mathrm{I\!I}$ mendekati kelengkungan utama. Kami mengambil $\kappa$ sebagai nilai eigen dengan
+besar mutlak terbesar dan arah lipatan $\theta$ sebagai arah yang tegak lurus vektor eigennya.
+Tensor ini dihaluskan terhadap waktu (rata-rata eksponensial, faktor 0,15 per frame), dan setiap
+vertex menyimpan $\kappa$ terbesar selama kain diremas beserta $\theta$-nya; empat cincin terdekat
+dari tepi yang dipegang tidak direkam. Mesh lalu dirasterisasi di ruang UV. Interpolasi linear
+akan meninggalkan patahan $K$ di setiap edge mesh, yang ikut terbaca oleh detektor puncak, sehingga
+fragment shader menghitung B-spline kubik seragam dari $4\times4$ vertex terdekat untuk
+$(K, K\cos2\theta, K\sin2\theta)$; sudut ganda membuat orientasi $\theta$ dan $\theta+\pi$
+dirata-ratakan dengan benar.
+
+\subsection{Retak dari regangan lentur}
+Lapisan tipis setebal $h$ yang dilenturkan hingga kelengkungan $\kappa$ mengalami regangan
+permukaan $\varepsilon=\kappa h/2$ \cite{timoshenko1959plates}. Karena kadar parafin $\phi$
+membuat malam lebih getas, malam retak di tempat
+\begin{equation}
+\varepsilon=\frac{K\,\bar H}{2} > \varepsilon_c(\phi)=\varepsilon_{c0}\,(1-0{,}7\,\phi),
+\end{equation}
+dengan $\bar H$ adalah tebal malam yang dirata-ratakan dalam radius 1,2\,mm, karena lapisan malam
+melentur sebagai satu kesatuan dan goresan canting satu per satu tidak boleh menimbulkan
+punggungan regangan. Medan lipatan disampel dengan \emph{domain warp} fBm kecil (0,8\,mm) agar
+retakan berkelok. Kemudian kami (i) menyimpan piksel puncak $K$ sepanjang normal lipatan
+$(-\sin\theta,\cos\theta)$, yaitu piksel tempat parabola melalui tiga sampel berjarak 1\,mm
+memuncak,
+(ii) memulai retak di puncak dengan $\varepsilon/\varepsilon_c\geq1$ dan merambatkannya
+sepanjang puncak dengan $\varepsilon/\varepsilon_c\geq0{,}5$ melalui 48 iterasi histeresis
+\cite{canny1986}, dan (iii) menebalkan setiap retak sebesar
+$0{,}35+0{,}45\,\mathrm{clamp}(\varepsilon/\varepsilon_c-1,0,2)$ kali lebar dasar. Retak cabang
+yang tipis digambar sebagai batas sel Voronoi (sel 4\,mm, sekitar separuh sel dipertahankan)
+hanya dalam radius 2,5\,mm dari daerah regangan tinggi. Retak berhenti di tempat
+$H<0{,}02$\,mm. Kami memakai $\varepsilon_{c0}=0{,}015$ dan $\phi=0{,}4$. Semua pass berupa
+fragment shader pada resolusi $1024^2$ (0,29\,mm per texel).
+
+\paragraph{Baseline.} Sebagai pembanding kami membuat jaringan retak dari titik acak yang
+terinspirasi Wyvill dkk.: batas sel Voronoi dari titik acak dengan \emph{domain warp}, masker
+malam, dan rendering yang sama, tetapi tidak bergantung pada lipatan. Ini bukan implementasi ulang
+metode \emph{distance transform} mereka; baseline ini memisahkan pengaruh \emph{letak} retakan.
+
+\subsection{Celup dan difusi}
+Daya tahan malam terhadap pewarna adalah
+\begin{equation}
+R=\mathrm{clamp}\!\left(\frac{H}{0{,}08\,\mathrm{mm}}\right)\,\mathrm{smoothstep}(0{,}15;\,0{,}6;\,P)\,(1-C),
+\end{equation}
+sehingga malam dingin yang hanya menempel di permukaan tidak menahan warna, begitu pula malam
+yang retak. Di dalam bak pewarna $i$,
+\begin{equation}
+\begin{aligned}
+\frac{\partial c_i}{\partial t}&=\nabla\cdot\big((1-0{,}9R)\,\mathbf D\,\nabla c_i\big)+k_b(1-R)(1-c_i),\\
+\mathbf D&=\mathrm{diag}(D_u,D_v),
+\end{aligned}
+\end{equation}
+dengan difusivitas arah lusi/pakan $D_u=0{,}02$ dan $D_v=0{,}012$\,mm$^2$/s serta laju serap
+$k_b=0{,}5$\,s$^{-1}$. Kami memakai stensil lima titik dengan difusivitas rata-rata di sisi sel
+dan Euler eksplisit pada tekstur ping-pong. Langkah waktunya
+$\Delta t=c\,\Delta x^2/(2(D_u+D_v))$ dengan $c=0{,}9$, dan dibatasi juga paling besar
+$0{,}2/k_b$.
+
+\subsection{Celupan berulang, nglorod, dan warna}
+Warna kain mengikuti Beer--Lambert per kanal RGB,
+$R_\lambda=R_{\mathrm{kain},\lambda}\exp(-s\sum_i\sigma_{i,\lambda}c_i)$, dengan koefisien serap
+yang dipilih untuk nila, soga, mengkudu, dan kunyit. Nglorod mengosongkan $H$ dan $P$; retakan
+tetap terlihat karena pewarna sudah masuk ke serat. Malam kedua digambar sebelum celupan kedua
+untuk mempertahankan sebagian warna pertama.
+
+\subsection{Tampilan 3D}
+Kain jadi digantung pada baris teratasnya dalam simulator kain yang sama, dengan angin yang
+berembus. Kain di-shade dengan difus Lambert ditambah \emph{sheen} pada sudut pandang landai.
+Sebelum nglorod, daerah bermalam mendapat lobus specular GGX \cite{walter2007microfacet} dengan
+Fresnel Schlick ($F_0=0{,}033$ untuk $n\approx1{,}44$) dan masking Smith--Schlick, dan retakan
+menggelapkan malam.
+
+\section{Implementasi}
+Sistem berjalan di browser dengan WebGL2 dan ekstensi render ke tekstur float, tanpa library
+pihak ketiga. Simulasi kain (CPU, JavaScript) menulis posisi ke vertex buffer dinamis setiap
+frame; semua tahap di ruang tekstur berupa pass fragment shader. Tekstur berformat RGBA16F,
+kecuali tekstur pewarna (Subbagian~\ref{sec:solver}) serta tekstur lipatan dan regangan, yang
+RGBA32F karena uji puncak membutuhkan selisih $K$ yang kecil. Setiap tahap
+mengimplementasikan satu antarmuka (input pointer, \texttt{update}, \texttt{render}, parameter,
+dan aksi), sehingga antarmuka pengguna dibangkitkan dari tahap-tahap tersebut
+(Gambar~\ref{fig:ui}). Demo dengan \emph{seed} tetap mereproduksi setiap gambar di laporan ini,
+dan halaman evaluasi menjalankan semua eksperimen.
+
+Setiap frame, tahap yang aktif diperbarui (satu langkah kain, sejumlah iterasi pewarna, atau
+pengambilan retak selama parameternya diubah), pass warna menghitung ulang warna kain dari
+konsentrasi pewarna, lalu tahap yang aktif menggambar dirinya sendiri (kain 3D) atau kanvas
+menampilkan tekstur yang dipilih di panel. Setiap medan antara, misalnya $K$, arah lipatan, atau
+satu pewarna, dapat diperiksa dengan cara ini, dan hal ini sangat penting untuk menyetel
+parameter. Pola uji untuk setiap tekstur memungkinkan tiap tahap dikembangkan dan diperiksa tanpa
+tahap sebelumnya. Tabel~\ref{tab:params} memuat parameter bawaan.
+
+\begin{figure}[t]
+  \includegraphics[width=\columnwidth]{figures/ui.png}
+  \caption{Simulator di browser. Panel berisi satu tab per tahap beserta aksi dan parameternya,
+  penampil tekstur, dan alat evaluasi.}
+  \Description{Screenshot of the simulator with the hanging cloth on the left and a control panel on the right.}
+  \label{fig:ui}
+\end{figure}
+
+\begin{table}[t]
+\caption{Parameter bawaan.}
+\label{tab:params}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llr}
+\toprule
+tahap & parameter & nilai \\
+\midrule
+kain & ukuran, resolusi tekstur & 300\,mm, $1024^2$ \\
+canting & $T_0$, $T_{\mathrm{env}}$, $T_{\min}$, $\tau$ & 78, 28, 52$^\circ$C, 20\,s \\
+ & debit $Q$, lebar cucuk $w_0$, $h_{\max}$ & 3\,mm$^3$/s; 1,1\,mm; 0,45\,mm \\
+remas & grid, jarak $L$ & $56^2$, 5,45\,mm \\
+ & $k$, $k_{\mathrm{geser}}$, $k_b$ (s$^{-2}$) & $1{,}5\!\cdot\!10^5$; $7{,}5\!\cdot\!10^4$; $6\!\cdot\!10^4$ \\
+ & substep, batas regangan & 16; 8\% \\
+retak & $\varepsilon_{c0}$, $\phi$, ambang rambat & 0,015; 0,4; 0,5 \\
+ & warp, iterasi histeresis & 0,8\,mm; 48 \\
+celup & $D_u$, $D_v$ (mm$^2$/s); $k_b$ (s$^{-1}$); $c$ & 0,02; 0,012; 0,5; 0,9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Karya sendiri dan karya pinjaman.}
+Tidak ada kode yang disalin dari proyek lain. Teknik dari literatur (pembatas regangan Provot,
+tekuk kuadratik, GGX, histeresis gaya Canny, jarak tepi Voronoi dua tahap) diimplementasikan
+ulang. 
+
+\paragraph{Penggunaan AI generatif}
+Atas permintaan kelompok, kode sumber, skrip evaluasi, dan draf pertama laporan ini
+ditulis oleh asisten AI (Claude, Anthropic), begitu pula revisi berikutnya pada taksiran
+kelengkungan, evaluasinya, dan teks terkait. Kelompok menentukan topik dan arah, merumuskan apa
+yang harus dilakukan simulator, mengujinya, mengukur performanya di perangkat sendiri, menyunting
+laporan ini, dan menyiapkan video.
+
+\section{Hasil dan Evaluasi}
+Gambar~\ref{fig:teaser} menunjukkan kawung dua warna lengkap yang dihasilkan demo dengan
+\emph{seed} tetap, dan Gambar~\ref{fig:pipeline} menunjukkan keadaan antaranya. Eksperimen di
+bawah dijalankan dari halaman evaluasi pada resolusi $1024^2$; semuanya kecuali pengukuran waktu
+tidak bergantung pada perangkat keras.
+
+\subsection{Canting}
+Gambar~\ref{fig:canting} menggambar goresan pendek yang sama pada empat kecepatan tangan dan
+empat selang waktu sejak canting dicelup, lalu kain dicelup. Goresan pelan dengan malam yang baru
+dicelup lebar, tebal, dan menahan warna sepenuhnya. Goresan yang lebih cepat lebih tipis, dan
+pewarna merembes ke bawahnya dari kedua sisi. Goresan dengan malam yang sudah mendingin sepuluh
+detik atau lebih hampir tidak meresap ke kain dan tidak lagi menahan warna, dan setelah sekitar
+14\,s malam membeku di cucuk di tengah goresan yang pelan. Ini sesuai dengan kebiasaan pembatik
+yang mencelup canting setiap beberapa goresan dan menggambar dengan tempo tetap.
+
+\begin{figure}[t]
+  \includegraphics[width=\columnwidth]{figures/canting_id.pdf}
+  \caption{Goresan yang sama pada empat kecepatan tangan dan empat selang waktu sejak canting dicelup. (a) Tebal malam; makin terang makin tebal. (b) Kain setelah celup nila 40\,s dan nglorod.}
+  \Description{Two grids of short wavy strokes. Slow, fresh strokes are thick and stay white after dyeing; fast or old strokes vanish.}
+  \label{fig:canting}
+\end{figure}
+
+\subsection{Solver difusi}\label{sec:solver}
+Kami memulai dari Gaussian dengan $\sigma_0=2$\,mm tanpa malam dan membandingkan dengan solusi
+analitik $\sigma^2(t)=\sigma_0^2+2Dt$ setelah $T=300$\,s pada $1024^2$ (Tabel~\ref{tab:solver},
+Gambar~\ref{fig:solver}). Dengan penyimpanan float32, galat $L_2$ relatif tetap di bawah 0,07\%
+untuk setiap ukuran langkah sampai batas stabil, lalu divergen tepat di atasnya, sesuai prediksi
+untuk Euler eksplisit. Kasus anisotropik ($D_u=0{,}03$, $D_v=0{,}01$, $c=0{,}9$) bergalat
+0,053\%. Versi pertama kami menyimpan pewarna dalam \emph{half float}: penambahan
+$\Delta t\,\nabla^2 c$ yang lebih kecil dari jarak antarnilai half float terbulatkan hilang, dan
+galatnya membesar sampai 31\% ketika langkah waktunya makin kecil. Karena itu pewarna disimpan
+dalam float32.
+
+\begin{table}[t]
+\caption{Galat $L_2$ relatif solver pewarna setelah 300\,s terhadap solusi analitik, untuk
+ukuran langkah relatif terhadap batas stabil.}
+\label{tab:solver}
+\small
+\begin{tabular}{rrrr}
+\toprule
+$\Delta t/\Delta t_{\max}$ & langkah & float32 & float16 \\
+\midrule
+0,25 & 1118 & 0,034\% & 31,5\% \\
+0,50 & 559 & 0,015\% & 18,2\% \\
+0,90 & 311 & 0,051\% & 10,2\% \\
+0,99 & 282 & 0,062\% & 8,3\% \\
+1,05 & 266 & divergen ($10^{4}$\%) & divergen \\
+1,20 & 233 & divergen & divergen \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \includegraphics[width=\columnwidth]{figures/solver_id.pdf}
+  \caption{Galat solver pewarna terhadap ukuran langkah, dalam skala logaritmik. Penyimpanan half float kehilangan penambahan kecil; float32 tetap akurat sampai batas stabil. Keduanya divergen setelahnya (Tabel~\ref{tab:solver}).}
+  \Description{Line chart. Float32 error stays below 0.1 percent; float16 error is between 8 and 32 percent.}
+  \label{fig:solver}
+\end{figure}
+
+\subsection{Retak mengikuti lipatan}
+\begin{figure*}[t]
+  \panel{0.193\textwidth}{comparison_a.png}{(a) Kelengkungan $K$}\hfill
+  \panel{0.193\textwidth}{comparison_b.png}{(b) Retakan kami}\hfill
+  \panel{0.193\textwidth}{comparison_c.png}{(c) Retakan baseline}\hfill
+  \panel{0.193\textwidth}{comparison_d.png}{(d) Kami, dicelup}\hfill
+  \panel{0.193\textwidth}{comparison_e.png}{(e) Baseline, dicelup}
+  \caption{Malam dan remasan yang sama. (a) Kelengkungan yang terekam. (b, c) Retakan pada malam dengan metode kami dan dengan baseline titik acak. (d, e) Kain yang sama setelah celup nila dan nglorod. Retak utama kami mengikuti lipatan, dengan jaringan halus prosedural di sekitarnya; baseline menyebarkan jaringan sel seragam di semua daerah bermalam.}
+  \Description{A curvature map and crack patterns of the fold-driven method and of a random cell baseline, before and after dyeing.}
+  \label{fig:comparison}
+\end{figure*}
+
+\paragraph{Uji kelengkungan.} Kain dilengkungkan menjadi silinder berjari-jari 20\,mm yang sumbunya
+diputar setiap $7{,}5^\circ$ terhadap grid. Kelengkungan yang diperoleh berselisih paling besar 0,8\%
+dari $1/r$ dan arah lipatannya paling besar $0{,}1^\circ$ di semua sudut. Versi pertama kami memakai
+sudut dihedral pada edge mesh dan mengambil arah edge yang paling tajam. Versi itu hanya bisa
+menghasilkan $0$, $45$, $90$, atau $135^\circ$ dan menaksir kelengkungan sampai 50\% terlalu kecil di
+antaranya.
+
+\paragraph{Keselarasan.} Kami menutup kain dengan malam seragam ($h=0{,}25$\,mm, $P=1$), meremasnya
+tiga kali dengan lima \emph{seed} acak, dan menghitung retak dengan metode kami dan dengan baseline.
+Ukuran sel baseline (12,4--17,0\,mm) disetel dengan bisection agar keduanya menutup proporsi malam
+yang sama. Untuk setiap piksel retak, arah retak diperkirakan dari \emph{structure tensor}
+$7\times7$ pada peta retak dan dibandingkan dengan arah lipatan $\theta$ di piksel itu
+(Tabel~\ref{tab:align}, Gambar~\ref{fig:hist}). Sebanyak 70,3\% piksel retak kami berada dalam
+$15^\circ$ dari arah lipatan, dibandingkan 16,4\% untuk baseline dan 16,7\% yang diharapkan dari
+orientasi acak.
+
+Karena retakan kami diambil dari medan lipatan, keselarasan yang tinggi sebagian memang akibat cara
+membuatnya. Eksperimen ini memeriksa pengambilan retak, bukan kemiripannya dengan batik asli. Untuk
+menguji apakah skornya berasal dari mesh atau dari cara mengukur, setiap peta retak juga dinilai
+terhadap lipatan dari empat remasan lain: keselarasannya turun ke 17,1\%, setara peluang acak.
+Kontrol ini memang diperlukan. Pada versi pertama yang berbasis edge nilainya 25,9\% (54,3\% untuk
+lipatan yang sesuai), karena 86\% piksel retaknya berada dalam $10^\circ$ dari arah edge mesh,
+padahal peluang acaknya 44\%. Versi sekarang 50\%. Piksel retak juga terletak pada kelengkungan 21\%
+lebih tinggi daripada rata-rata daerah bermalam, sedangkan retakan baseline terletak pada
+kelengkungan rata-rata. Ambang $C>0{,}5$ hanya menghitung retak utama; jaringan cabang prosedural
+yang tipis tidak ikut dihitung dan tidak mengikuti lipatan. Gambar~\ref{fig:comparison}
+memperlihatkan perbedaan visualnya.
+
+\begin{table}[t]
+\caption{Statistik retak pada lima \emph{seed} remasan (rata-rata $\pm$ simpangan baku). Luas:
+proporsi piksel bermalam dengan $C>0{,}5$. Mesh: proporsi dalam $10^\circ$ dari arah edge
+mesh (acak: 44\%). Lokalitas: rata-rata $K$ di piksel retak dibagi rata-rata $K$ di seluruh malam.
+Lipatan lain: retakan kami dinilai terhadap lipatan remasan lain.}
+\label{tab:align}
+\small\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lccccc}
+\toprule
+ & luas & sudut & dalam $15^\circ$ & mesh & lokalitas \\
+\midrule
+Kami & 3,3$\pm$0,4\% & 13,4$\pm$0,4$^\circ$ & 70,3$\pm$1,2\% & 50$\pm$4\% & 1,21$\pm$0,03 \\
+Lipatan lain & 3,3$\pm$0,4\% & 45,0$\pm$2,7$^\circ$ & 17,1$\pm$2,7\% & 50$\pm$4\% & 1,01$\pm$0,01 \\
+Baseline & 3,4$\pm$0,4\% & 44,9$\pm$0,5$^\circ$ & 16,4$\pm$1,0\% & 47$\pm$3\% & 1,00$\pm$0,00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \includegraphics[width=\columnwidth]{figures/hist_id.pdf}
+  \caption{Sudut antara arah retak dan arah lipatan per $10^\circ$, rata-rata lima \emph{seed}. Garis putus-putus: sebaran seragam.}
+  \Description{Bar chart. Over half of our crack pixels are within 10 degrees of the fold; the control and the baseline are uniform.}
+  \label{fig:hist}
+\end{figure}
+
+\subsection{Parameter}
+Pada lipatan yang sama, luas retak bertambah seiring tebal malam dan kadar parafin
+(Gambar~\ref{fig:params}): malam tipis yang lunak (0,1\,mm, $\phi=0$) sama sekali tidak retak,
+sedangkan malam yang tebal atau getas retak di setiap puncak lipatan, dan luasnya jenuh di sekitar
+6\%. Ini sesuai dengan pengalaman pembatik bahwa malam tebal yang banyak parafinnya menghasilkan
+lebih banyak remukan. Gambar~\ref{fig:paraffin} menunjukkan pengaruhnya pada motif kawung dengan
+lipatan yang sama: dengan malam tawon murni hanya lipatan paling tajam yang retak, dan dengan
+lebih banyak parafin retak muncul juga di lipatan yang lebih landai dan menjadi lebih lebar.
+
+\begin{figure}[t]
+  \panel{0.32\columnwidth}{paraffin_a.png}{(a) $\phi=0$}\hfill
+  \panel{0.32\columnwidth}{paraffin_b.png}{(b) $\phi=0{,}5$}\hfill
+  \panel{0.32\columnwidth}{paraffin_c.png}{(c) $\phi=1$}
+  \caption{Malam dan lipatan yang sama dengan kadar parafin $\phi=0$; 0,5; dan 1, setelah celup
+  nila.}
+  \Description{Three close-ups of the motif with no, medium and full paraffin; cracks become more numerous and wider.}
+  \label{fig:paraffin}
+\end{figure}
+
+\begin{figure}[t]
+  \includegraphics[width=\columnwidth]{figures/params_id.pdf}
+  \caption{Luas retak (\% daerah bermalam) terhadap kadar parafin dan tebal malam.}
+  \Description{Heat map of crack coverage, rising from 0 percent for thin soft wax to 6.4 percent for thick brittle wax.}
+  \label{fig:params}
+\end{figure}
+
+\subsection{Integrator kain}
+Kain ditekan seperti saat diremas, tanpa pembatas regangan, selama 3\,s dan kestabilannya dicatat
+(Tabel~\ref{tab:euler}). Euler maju divergen dalam 2--24 frame untuk sampai 64 substep; dengan
+128 substep simulasinya tetap terhingga tetapi pegas meregang 75\%. Euler simplektik stabil sejak
+16 substep dengan regangan maksimum 25\%, sehingga memungkinkan langkah waktu 8 kali lebih besar.
+
+\begin{table}[t]
+\caption{Kestabilan kain selama remasan 3\,s tanpa pembatas regangan
+($k=1{,}5\cdot10^5$\,s$^{-2}$, $k_b=6\cdot10^4$\,s$^{-2}$). Isi: frame saat divergen, atau
+regangan pegas maksimum jika stabil.}
+\label{tab:euler}
+\small
+\begin{tabular}{rrcc}
+\toprule
+substep & $\Delta t$ (ms) & Euler maju & Euler simplektik \\
+\midrule
+8 & 2,08 & frame 2 & frame 2 \\
+16 & 1,04 & frame 2 & stabil, 25\% \\
+32 & 0,52 & frame 5 & stabil, 25\% \\
+64 & 0,26 & frame 24 & stabil, 25\% \\
+128 & 0,13 & stabil, 75\% & stabil, 25\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Performa}
+Tabel~\ref{tab:perf} memuat waktu per tahap pada Apple M2 milik kelompok di Chrome~159 (ANGLE di
+atas Metal). Baris bertanda $\dagger$ diukur sebelum kode kelengkungan yang sekarang. Setiap tahap diulang sepuluh kali dan diukur sampai \texttt{readPixels} satu piksel
+dari tekstur yang ditulisnya selesai; \texttt{gl.finish()} maupun pembacaan dari kanvas tidak
+menunggu pass di luar layar pada konfigurasi ini dan memberi waktu yang terlalu kecil. Simulasi
+kain berjalan di CPU dan tidak bergantung pada resolusi tekstur: satu frame 60\,Hz saat meremas
+memakan 15,6\,ms dan kain yang digantung 23,0\,ms, sehingga simulasi kain menjadi penghambat
+utama pada tahap remas dan tampilan 3D. Di GPU, pengambilan retak dan difusi pewarna paling berat
+dan bertambah seiring jumlah texel; retak dihitung ulang setiap frame hanya selama tabnya terbuka,
+dan 48 dari 52 pass layar penuhnya adalah iterasi histeresis. Pada resolusi bawaan $1024^2$ semua
+tahap tetap interaktif; $2048^2$ dapat dipakai untuk render akhir tetapi memperlambat pengaturan
+retak menjadi sekitar 10 frame per detik.
+
+\begin{table}[t]
+\caption{Waktu per tahap dalam milidetik pada Apple M2 (Chrome 159).}
+\label{tab:perf}
+\small
+\begin{tabular}{lrrr}
+\toprule
+tahap & $512^2$ & $1024^2$ & $2048^2$ \\
+\midrule
+goresan canting (186\,mm) & 0,64 & 0,88 & 1,40 \\
+langkah kain, remas (CPU)$^\dagger$ & 16,1 & 15,6 & 15,7 \\
+langkah kain, tampilan 3D (CPU)$^\dagger$ & 23,2 & 23,0 & 23,5 \\
+rasterisasi kelengkungan$^\dagger$ & 0,48 & 0,55 & 0,84 \\
+pengambilan retak$^\dagger$ & 3,65 & 17,1 & 99,5 \\
+pewarna, 20 iterasi & 3,07 & 11,5 & 96,9 \\
+warna (Beer--Lambert) & 0,06 & 0,13 & 0,70 \\
+render 3D & 0,21 & 0,25 & 1,12 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\begin{minipage}{\columnwidth}\footnotesize $^\dagger$ Diukur dengan kode kelengkungan pertama yang berbasis edge dan belum diulang setelah kode itu diganti.\end{minipage}
+\end{table}
+
+\section{Diskusi}
+Model kami menjelaskan \emph{di mana} retak batik terbentuk berdasarkan cara kain diperlakukan,
+dan evaluasi memastikan bahwa retakan yang dihasilkan searah dengan lipatan simulasi, bukan dengan
+mesh. Evaluasi ini belum menunjukkan bahwa retakan batik asli juga demikian. Masih ada beberapa penyederhanaan.
+Kain tidak memiliki tumbukan dengan dirinya sendiri, sehingga lapisan yang diremas rapat dapat
+saling menembus, dan grid 5,45\,mm membatasi seberapa tajam sebuah lipatan. Kriteria patah berupa
+ambang pada medan regangan, bukan simulasi patahan: pelepasan tegangan tidak dimodelkan, sehingga
+lipatan sejajar yang berdekatan bisa retak semua, dan jaringan retak cabang bersifat prosedural.
+Baseline kami memisahkan pengaruh letak retakan tetapi bukan implementasi ulang lengkap metode
+\emph{distance transform}. Terakhir, kami belum membandingkan dengan foto batik asli yang diremas
+secara terkontrol, dan belum melakukan studi persepsi. Langkah berikutnya yang wajar adalah
+memalam dan meremas kain sungguhan pada lipatan yang diketahui, lalu membandingkan orientasi
+retakannya dengan hasil simulasi.
+
+\section{Kontribusi Anggota}
+Kode sumber, skrip evaluasi, dan draf pertama laporan ini ditulis oleh asisten AI atas permintaan
+kelompok, begitu pula satu revisi berikutnya (lihat Implementasi). Kontribusi anggota adalah sebagai berikut.
+\begin{itemize}
+\item \textbf{Yafi Alifuddin} (2406437155): mengusulkan topik dan arah penelitian, merumuskan
+kebutuhan dan mengoordinasikan pekerjaan dengan asisten AI, menjalankan pengukuran performa di
+Apple M2 milik kelompok, dan menyunting laporan. Membawakan ide dan tahap canting di video.
+\item \textbf{Rafalah Izak} (2406417790): menguji tahap remasan kain dan retak, meninjau bagian
+Metode tentang kelengkungan dan retak, dan membawakan tahap-tahap ini di video.
+\item \textbf{Josiah Naphta Simorangkir} (2406414593): menguji tahap celup, difusi, dan warna,
+memeriksa eksperimen solver difusi, dan membawakan tahap-tahap ini di video.
+\item \textbf{M Naufal Zhafran Rabiul B} (2406361694): menguji tampilan 3D, memeriksa eksperimen
+evaluasi dan gambar, membawakan evaluasi, dan menyunting video.
+\end{itemize}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

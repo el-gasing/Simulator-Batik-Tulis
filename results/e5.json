@@ -1,0 +1,13 @@
+{
+  "e5": {
+    "name": "E5 performa (ms)",
+    "note": "Diukur di Mac kelompok (Apple M2, Chrome 159) dengan sinkronisasi readPixels pada tekstur keluaran tiap tahap.",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+    "rows": [
+      {"res": 512, "strokeMs": 0.64, "clothSimMs": 16.13, "foldRasterMs": 0.48, "crackMs": 3.65, "dye20ItersMs": 3.07, "composeMs": 0.06, "render3DMs": 0.21, "viewerSimMs": 23.24},
+      {"res": 1024, "strokeMs": 0.88, "clothSimMs": 15.63, "foldRasterMs": 0.55, "crackMs": 17.06, "dye20ItersMs": 11.54, "composeMs": 0.13, "render3DMs": 0.25, "viewerSimMs": 23.00},
+      {"res": 2048, "strokeMs": 1.40, "clothSimMs": 15.69, "foldRasterMs": 0.84, "crackMs": 99.45, "dye20ItersMs": 96.88, "composeMs": 0.70, "render3DMs": 1.12, "viewerSimMs": 23.53}
+    ]
+  }
+}

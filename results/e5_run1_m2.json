@@ -1,0 +1,24 @@
+{
+  "note": "Run pertama di Apple M2 (Chrome 159). Waktu GPU TIDAK valid: gl.finish() tidak menunggu GPU dan VAO layar penuh dipakai lintas konteks (sudah diperbaiki). Hanya clothSimMs dan viewerSimMs (CPU) yang valid.",
+  "e5": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+    "userAgent": "Chrome/159.0.0.0 (Macintosh)",
+    "rows": [
+      {
+        "res": 512,
+        "clothSimMs": 15.59,
+        "viewerSimMs": 21.9
+      },
+      {
+        "res": 1024,
+        "clothSimMs": 15.615,
+        "viewerSimMs": 21.85
+      },
+      {
+        "res": 2048,
+        "clothSimMs": 15.615,
+        "viewerSimMs": 21.85
+      }
+    ]
+  }
+}

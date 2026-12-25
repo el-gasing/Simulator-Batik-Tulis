@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <title>Evaluasi Simulator Batik</title>
+  <meta name="claude:search" content="Evaluation page for the batik simulator. Buttons run experiments on the diffusion solver, crack alignment against a random baseline, a parameter study, cloth integrator stability and per-stage performance, and show the results as JSON.">
+  <style>
+    body { background: #16130f; color: #efe6d8; font: 14px/1.5 -apple-system, BlinkMacSystemFont, sans-serif; margin: 24px; }
+    button { background: transparent; color: inherit; border: 1px solid #5a4a38; border-radius: 6px; padding: 6px 10px; margin: 0 6px 6px 0; cursor: pointer; }
+    pre { background: #211c16; padding: 12px; border-radius: 8px; white-space: pre-wrap; max-height: 70vh; overflow: auto; }
+    canvas { width: 256px; height: 256px; border: 1px solid #3a3128; }
+    #log { color: #a99a85; }
+  </style>
+</head>
+<body data-no-autostart="1">
+  <h1>Evaluasi Simulator Batik</h1>
+  <p>Jalankan di Chrome. E5 (performa) harus dijalankan di Mac yang dipakai untuk laporan; hasil E1 sampai E4 dan E6 tidak bergantung pada perangkat.</p>
+  <div>
+    <button data-run="e1">E1 Solver difusi</button>
+    <button data-run="e2">E2 Keselarasan retak</button>
+    <button data-run="e3">E3 Studi parameter</button>
+    <button data-run="e4">E4 Integrator kain</button>
+    <button data-run="e5">E5 Performa</button>
+    <button data-run="e6">E6 Kelengkungan</button>
+    <button data-run="all">Semua</button>
+    <button id="save">Simpan JSON</button>
+  </div>
+  <p id="log"></p>
+  <canvas id="gl" width="512" height="512"></canvas>
+  <pre id="out">Belum ada hasil.</pre>
+  <script type="module">
+    import { createApp } from './src/main.js';
+    import { e1Solver, e2Alignment, e3Params, e4Integrators, e5Performance, e6Curvature } from './src/eval/experiments.js';
+
+    const params = new URLSearchParams(location.search);
+    const res = Number(params.get('res')) || 1024;
+    const app = createApp(document.getElementById('gl'), res);
+    const results = {};
+    window.results = results;
+    const log = (m) => { document.getElementById('log').textContent = m; };
+    const show = () => { document.getElementById('out').textContent = JSON.stringify(results, null, 2); };
+
+    async function run(which) {
+      const t0 = performance.now();
+      if (which === 'e1' || which === 'all') { log('E1…'); results.e1 = await e1Solver(app); show(); }
+      if (which === 'e2' || which === 'all') { log('E2…'); results.e2 = await e2Alignment(app, { log }); show(); }
+      if (which === 'e3' || which === 'all') { log('E3…'); results.e3 = await e3Params(app, { log }); show(); }
+      if (which === 'e4' || which === 'all') { log('E4…'); results.e4 = e4Integrators(); show(); }
+      if (which === 'e6' || which === 'all') { log('E6…'); results.e6 = e6Curvature(); show(); }
+      if (which === 'e5' || which === 'all') { log('E5…'); results.e5 = await e5Performance({ log }); show(); }
+      log(`Selesai dalam ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+      window.evalDone = true;
+    }
+
+    document.querySelectorAll('[data-run]').forEach((b) => { b.onclick = () => run(b.dataset.run).catch((e) => { log('Error: ' + e.message); console.error(e); }); });
+    document.getElementById('save').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(results, null, 2)], { type: 'application/json' }));
+      a.download = 'hasil-evaluasi.json';
+      a.click();
+    };
+    if (params.get('run')) run(params.get('run')).catch((e) => { log('Error: ' + e.message); window.evalError = e.message; console.error(e); });
+  </script>
+</body>
+</html>

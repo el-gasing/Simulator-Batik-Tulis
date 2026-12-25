@@ -1,0 +1,547 @@
+% Laporan Final Project CSCE604029 Grafika Komputer (format ACM TOG, 6-8 halaman).
+% Kompilasi: pdflatex main && bibtex main && pdflatex main && pdflatex main  -> ganti nama menjadi report.pdf
+% \todo{...} menandai bagian yang belum lengkap (tampil merah di PDF). Saat ini tidak ada.
+
+\documentclass[acmtog,nonacm]{acmart}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\colorlet{RED}{red}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\citestyle{acmauthoryear}
+\raggedbottom
+\emergencystretch=1.5em
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\newcommand{\panel}[3]{\begin{minipage}[t]{#1}\centering\includegraphics[width=\linewidth]{figures/#2}\\[3pt]{\small #3}\end{minipage}}
+
+\begin{document}
+
+\title{Fold-Driven Wax Cracking for Interactive Batik Simulation}
+
+\author{M Naufal Zhafran Rabiul B}
+\affiliation{\institution{NPM 2406361694, Faculty of Computer Science}\city{Depok}\country{Universitas Indonesia}}
+\author{Yafi Alifuddin}
+\affiliation{\institution{NPM 2406437155, Faculty of Computer Science}\city{Depok}\country{Universitas Indonesia}}
+\author{Rafalah Izak}
+\affiliation{\institution{NPM 2406417790, Faculty of Computer Science}\city{Depok}\country{Universitas Indonesia}}
+\author{Josiah Naphta Simorangkir}
+\affiliation{\institution{NPM 2406414593, Faculty of Computer Science}\city{Depok}\country{Universitas Indonesia}}
+\renewcommand{\shortauthors}{Rabiul B et al.}
+\authorsaddresses{}
+
+\begin{abstract}
+Batik tulis is an Indonesian textile craft in which hot wax is drawn onto cloth with a
+\emph{canting}, the cloth is dyed, and the wax is finally boiled off. When the waxed cloth is
+crumpled before dyeing, the brittle wax breaks and dye seeps into the cracks, leaving fine
+dark veins. Previous graphics work generates these cracks from
+random starting points, independent of how the cloth was handled.
+We present an interactive, real-time batik simulator in which cracks follow from the simulated
+crumpling instead. A mass-spring cloth with a quadratic bending energy is crumpled by the user;
+the maximum principal curvature at every vertex is rasterised into the fabric's texture space, and
+the wax cracks where the bending strain $\varepsilon=\kappa h/2$ of a wax layer of thickness $h$
+exceeds a critical strain that depends on the paraffin content. Cracks are extracted with
+non-maximum suppression and hysteresis along the fold direction. The pipeline also models wax
+deposition from a cooling canting, anisotropic dye diffusion through the weave, repeated dye baths
+with Beer--Lambert colour mixing, and a 3D view with a microfacet wax layer. Over five crumpling
+seeds, 70.3\% of our crack pixels lie within $15^\circ$ of the local fold direction, compared to
+16.4\% for a random-seed baseline with the same crack coverage and 17.1\% when the same cracks are
+scored against the folds of a different crumple (chance: 16.7\%). The dye solver matches the analytic Gaussian solution to within 0.07\% and diverges
+exactly past its stability limit.
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+<concept>
+<concept_id>10010147.10010371.10010352.10010379</concept_id>
+<concept_desc>Computing methodologies~Physical simulation</concept_desc>
+<concept_significance>500</concept_significance>
+</concept>
+<concept>
+<concept_id>10010147.10010371.10010372.10010375</concept_id>
+<concept_desc>Computing methodologies~Non-photorealistic rendering</concept_desc>
+<concept_significance>300</concept_significance>
+</concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Computing methodologies~Physical simulation}
+\ccsdesc[300]{Computing methodologies~Non-photorealistic rendering}
+\keywords{batik, wax cracks, cloth simulation, dye diffusion, interactive simulation, WebGL}
+
+
+\begin{teaserfigure}
+  \panel{0.325\textwidth}{teaser_a.png}{(a) Finished cloth}\hfill
+  \panel{0.325\textwidth}{teaser_b.png}{(b) Detail of the cracks}\hfill
+  \panel{0.325\textwidth}{teaser_c.png}{(c) 3D view}
+  \caption{A kawung motif produced entirely in the simulator. (a) Cloth waxed with the canting model, crumpled three times, dyed in indigo, re-waxed, dyed in \emph{soga} brown and de-waxed. (b) The main cracks follow the folds of the simulated crumpling. (c) The finished cloth in the real-time 3D view.}
+  \Description{A dyed batik cloth with a four-petal kawung motif and dark crack lines, a close-up of the cracks, and the cloth hanging in 3D.}
+  \label{fig:teaser}
+\end{teaserfigure}
+
+\maketitle
+
+\section{Introduction}
+In batik tulis the artisan draws a resist pattern with molten wax, dips the cloth in a dye bath,
+and repeats waxing and dyeing for each colour before removing the wax (\emph{nglorod}). Dye
+cannot reach fibres under intact wax, but where the wax has cracked it enters along thin lines.
+These cracks are usually encouraged by crumpling the waxed cloth (\emph{remukan}), so their
+pattern is a record of how the cloth was folded: cracks run along the sharpest folds, cross where
+the cloth was crumpled in several directions, and are denser where the wax is thick and brittle.
+
+Existing crack generators for batik start cracks at random points inside the wax and grow them
+with a distance transform \cite{wyvill2004batik,fang2010batik}. They produce convincing static
+images, but the crack layout cannot respond to how the cloth is handled, and the wax itself is
+an input mask rather than the result of drawing with a canting. Our goal is a simulator in which
+every visual feature of the finished cloth comes from a step of the real process.
+
+Our contributions are:
+\begin{itemize}
+\item a \textbf{fold-driven crack model} that couples a cloth simulation to wax fracture through
+the bending strain of a thin layer, with crack extraction by non-maximum suppression and
+hysteresis along the fold direction;
+\item an \textbf{interactive canting model} in which stroke width, thickness and penetration depend
+on hand speed and on the temperature of the cooling wax;
+\item a \textbf{complete real-time pipeline} in WebGL2, from drawing to a 3D view, with a quantitative
+evaluation against a random-seed baseline and against analytic solutions.
+\end{itemize}
+
+\section{Related Work}
+\paragraph{Batik and dyeing.}
+Wyvill et al.~\shortcite{wyvill2004batik} render batik cracks with a distance transform of the
+wax region; cracks start at random points and tend toward concave parts of the boundary. Fang et
+al.~\shortcite{fang2010batik} refine the same distance-transform approach for printing, and Liu and Chen \shortcite{liu2015batik} also target printed batik patterns with
+cracks. Yu et al.~\shortcite{yu2019batik} combine crack generation with a diffusion equation for
+dyeing plain-weave cloth. Morimoto
+and colleagues simulate dye transport in woven cloth with cellular and diffusion models
+\cite{morimoto2004stain,morimoto2007dyeing} and extend it to tie-dyeing on folded 3D cloth
+\cite{morimoto2009tiedye,morimoto2010isvc}, building on pigment flow models for watercolour
+\cite{curtis1997watercolor}. These works fold the cloth to block dye; we instead use folds to
+break the wax.
+
+\paragraph{Cracks.}
+Physically based surface cracking evolves a stress field on a mesh \cite{iben2009crack}. Our
+setting is simpler: the wax is a thin brittle layer bent by the cloth, so the surface strain is
+proportional to curvature and thickness \cite{timoshenko1959plates}, and the crack network can be
+extracted from that field with the edge-detection machinery of Canny \shortcite{canny1986}.
+
+\paragraph{Cloth.}
+We use an explicit mass-spring model with Provot's strain limiting \cite{provot1995}, rather
+than implicit integration \cite{baraff1998large}, and a quadratic bending energy in the spirit of
+Bergou et al.~\shortcite{bergou2006quadratic}. Wax shading uses the GGX microfacet distribution
+\cite{walter2007microfacet}.
+
+\section{Method}
+\begin{figure*}[t]
+  \panel{0.325\textwidth}{pipeline_a.png}{(a) Wax}\hfill
+  \panel{0.325\textwidth}{pipeline_b.png}{(b) Third crumple}\hfill
+  \panel{0.325\textwidth}{pipeline_c.png}{(c) Curvature $K$}\par\medskip
+  \panel{0.325\textwidth}{pipeline_d.png}{(d) Cracks (detail)}\hfill
+  \panel{0.325\textwidth}{pipeline_e.png}{(e) Indigo bath}\hfill
+  \panel{0.325\textwidth}{pipeline_f.png}{(f) Final cloth}
+  \caption{The pipeline. (a) Wax drawn with the canting model. (b) Cloth during the third crumple. (c) Recorded maximum curvature in texture space. (d) Cracks in the wax. (e) After the indigo bath. (f) After a second wax layer, a \emph{soga} bath and wax removal.}
+  \Description{Six images of the cloth, from wax drawing through crumpling, curvature map, cracks and dyeing to the final cloth.}
+  \label{fig:pipeline}
+\end{figure*}
+
+All stages exchange data through float textures that map the $300\times300$\,mm cloth to UV
+space (Figure~\ref{fig:pipeline}): wax thickness $H$ and penetration $P$, maximum curvature $K$
+and fold angle $\theta$, crack map $C$, and four dye concentrations $c_i$.
+
+\subsection{Canting and cooling wax}
+Pointer samples are smoothed with a uniform Catmull--Rom spline and resampled every 0.15\,mm.
+The wax in the canting cools from the pot temperature $T_0$ by Newton's law,
+\begin{equation}
+T(t) = T_{\mathrm{env}} + (T_0 - T_{\mathrm{env}})\,e^{-t/\tau},
+\end{equation}
+where $t$ is the time since the canting was last dipped. With $\vartheta=\mathrm{clamp}((T-T_{\min})/(T_{\mathrm{ref}}-T_{\min}))$
+the stroke width is $w=w_0(0.55+0.45\vartheta)$ and the penetration $p=\vartheta^{0.7}$. Volume is
+conserved: with flow rate $Q$ and hand speed $v$ the deposited thickness is $h=Q/(vw)$; when $h$
+exceeds $h_{\max}=0.45$\,mm the bead widens instead, $w=Q/(v h_{\max})$. Below $T_{\min}=52^\circ$C
+the wax freezes in the spout and nothing is deposited. Each sample is splatted as an instanced
+quad with the cross-section of a droplet, $h\sqrt{1-(d/r)^2}$, using \texttt{MAX} blending so that
+$H\leftarrow\max(H, h\sqrt{1-(d/r)^2})$. We use $T_0=78^\circ$C, $T_{\mathrm{env}}=28^\circ$C,
+$T_{\mathrm{ref}}=85^\circ$C, $\tau=20$\,s, $Q=3$\,mm$^3$/s and $w_0=1.1$\,mm.
+
+\subsection{Crumpling and curvature}
+The cloth is a $56\times56$ grid (spacing $L=5.45$\,mm) with structural and shear springs,
+spring damping, and Provot strain limiting at 8\% \cite{provot1995}. Springs that skip one vertex
+do not resist the checkerboard mode, which appeared as grid-scale wrinkling under compression in
+our first implementation. We therefore use a quadratic bending energy on the umbrella Laplacian,
+\begin{equation}
+E_b=\frac{k_b}{2}\sum_i\Big\|\mathbf{x}_i-\tfrac14\textstyle\sum_{j\in\mathcal N(i)}\mathbf{x}_j\Big\|^2,
+\end{equation}
+which vanishes for rigid motions and uniform in-plane compression of the flat grid and penalises
+all wavelengths \cite{bergou2006quadratic}. Integration is symplectic Euler with 16 substeps per
+60\,Hz frame.
+
+Crumpling happens in the hands: during a squeeze, gravity and the table are switched off, the
+border vertices are moved toward a random centre (45\% along a random axis, 13.5\% across it), and
+a smooth random height field of 3\,mm amplitude breaks the symmetry. The user can also grab and
+drag any vertex. At every interior
+vertex we estimate the second fundamental form from central differences over its $3\times3$ grid
+neighbourhood,
+\begin{equation}
+\mathrm{I\!I}=\begin{pmatrix}\mathbf x_{uu}\cdot\mathbf n & \mathbf x_{uv}\cdot\mathbf n\\
+\mathbf x_{uv}\cdot\mathbf n & \mathbf x_{vv}\cdot\mathbf n\end{pmatrix},\qquad
+\mathbf n=\frac{\mathbf x_u\times\mathbf x_v}{\|\mathbf x_u\times\mathbf x_v\|},
+\end{equation}
+with $(u,v)$ in millimetres of flat cloth. Because the cloth is nearly inextensible, the
+eigenvalues of $\mathrm{I\!I}$ approximate the principal curvatures. We take $\kappa$ as the
+eigenvalue of largest magnitude and the fold direction $\theta$ as the perpendicular of its
+eigenvector. The tensor is low-pass filtered over time (exponential average, factor 0.15 per
+frame), and each vertex keeps the largest $\kappa$ seen while the cloth is being squeezed, with its
+$\theta$; the four rings nearest the held border are not recorded. The mesh is then rasterised in UV
+space. Interpolating $K$ linearly would leave a crease along every mesh edge, which a crest
+detector picks up, so the fragment shader evaluates a uniform cubic B-spline over the
+$4\times4$ nearest vertices for $(K, K\cos2\theta, K\sin2\theta)$; the double angle makes the
+orientations $\theta$ and $\theta+\pi$ average correctly.
+
+\subsection{Cracks from bending strain}
+A thin layer of thickness $h$ bent to curvature $\kappa$ has surface strain
+$\varepsilon=\kappa h/2$ \cite{timoshenko1959plates}. With the paraffin fraction $\phi$ making
+the wax more brittle, the wax cracks where
+\begin{equation}
+\varepsilon=\frac{K\,\bar H}{2} > \varepsilon_c(\phi)=\varepsilon_{c0}\,(1-0.7\,\phi),
+\end{equation}
+where $\bar H$ is the wax thickness averaged over 1.2\,mm, since the layer bends as a whole and
+individual canting strokes should not create strain ridges. The fold field is sampled with a
+small fBm domain warp (0.8\,mm) so that cracks meander. We then (i) keep crest pixels of $K$
+along the fold normal $(-\sin\theta,\cos\theta)$, where a parabola through three samples 1\,mm
+apart peaks inside the texel, (ii) start cracks at crests with $\varepsilon/\varepsilon_c\geq1$ and grow them along
+crests with $\varepsilon/\varepsilon_c\geq0.5$ by 48 iterations of hysteresis \cite{canny1986},
+and (iii) widen each crack by $0.35+0.45\,\mathrm{clamp}(\varepsilon/\varepsilon_c-1,0,2)$ times
+a base width. Thin secondary cracks are drawn as Voronoi cell borders (4\,mm cells, about half of
+the cells kept) only within 2.5\,mm of high strain. Cracks stop where $H<0.02$\,mm. We use
+$\varepsilon_{c0}=0.015$ and $\phi=0.4$. All passes are fragment shaders at $1024^2$
+(0.29\,mm per texel).
+
+\paragraph{Baseline.} For comparison we implement a random-seed crack network inspired by
+Wyvill et al.: Voronoi cell borders of jittered random seeds with the same domain warp, wax mask
+and rendering, independent of the folds. It is not a reimplementation of their distance-transform
+method; it isolates the effect of where cracks are placed.
+
+\subsection{Dyeing and diffusion}
+The resist of the wax is
+\begin{equation}
+R=\mathrm{clamp}\!\left(\frac{H}{0.08\,\mathrm{mm}}\right)\,\mathrm{smoothstep}(0.15,0.6,P)\,(1-C),
+\end{equation}
+so cold wax that only sits on the surface does not resist, and neither does cracked wax. In a
+bath of dye $i$,
+\begin{equation}
+\begin{aligned}
+\frac{\partial c_i}{\partial t}&=\nabla\cdot\big((1-0.9R)\,\mathbf D\,\nabla c_i\big)+k_b(1-R)(1-c_i),\\
+\mathbf D&=\mathrm{diag}(D_u,D_v),
+\end{aligned}
+\end{equation}
+with warp/weft diffusivities $D_u=0.02$ and $D_v=0.012$\,mm$^2$/s and uptake rate $k_b=0.5$\,s$^{-1}$.
+We use a five-point stencil with face-averaged diffusivity and explicit Euler on ping-pong
+textures. The step is $\Delta t=c\,\Delta x^2/(2(D_u+D_v))$ with $c=0.9$, also capped at
+$0.2/k_b$.
+
+\subsection{Repeated baths, wax removal and colour}
+The cloth colour follows Beer--Lambert per RGB channel,
+$R_\lambda=R_{\mathrm{cloth},\lambda}\exp(-s\sum_i\sigma_{i,\lambda}c_i)$, with absorption
+coefficients chosen for indigo, \emph{soga} brown, \emph{mengkudu} red and turmeric yellow.
+Wax removal clears $H$ and $P$; the cracks stay visible because dye has entered the fibres.
+A second wax layer is drawn before the second bath to keep parts of the first colour.
+
+\subsection{3D view}
+The finished cloth hangs from its top row in the same cloth simulator with a gusting wind. The
+fabric is shaded with Lambert diffuse plus a grazing-angle sheen. Before wax removal, waxed
+regions add a GGX specular lobe \cite{walter2007microfacet} with Schlick Fresnel
+($F_0=0.033$ for $n\approx1.44$) and Smith--Schlick masking, and cracks darken the wax.
+
+\section{Implementation}
+The system runs in a browser with WebGL2 and the float render-target extension and has no
+third-party libraries. The cloth simulation (CPU, JavaScript) writes positions to dynamic vertex
+buffers each frame; all texture-space stages are fragment-shader passes. Textures are RGBA16F,
+except the dye texture (Section~\ref{sec:solver}) and the fold and strain textures, which are
+RGBA32F because the crest test needs small differences of $K$. Each stage implements one
+interface (pointer input, \texttt{update}, \texttt{render}, parameters and actions), so the user
+interface is generated from the stages (Figure~\ref{fig:ui}). A seeded demo reproduces every
+figure in this report, and an evaluation page runs all experiments.
+
+Each frame, the active stage updates (one cloth step, a batch of dye iterations, or a crack
+extraction while its parameters are being edited), the colour pass recomputes the cloth colour
+from the dye concentrations, and the active stage either draws itself (the 3D cloth) or the
+canvas shows a texture chosen in the panel. Any intermediate field, such as $K$, the fold
+direction or a single dye, can be inspected this way, which was essential for tuning. Test
+patterns for every texture let each stage be developed and checked without the stages before it.
+Table~\ref{tab:params} lists the default parameters.
+
+\begin{figure}[t]
+  \includegraphics[width=\columnwidth]{figures/ui.png}
+  \caption{The simulator in a browser. The panel holds one tab per stage, with the stage's
+  actions and parameters, a texture inspector and evaluation tools.}
+  \Description{Screenshot of the simulator with the hanging cloth on the left and a control panel on the right.}
+  \label{fig:ui}
+\end{figure}
+
+\begin{table}[t]
+\caption{Default parameters.}
+\label{tab:params}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llr}
+\toprule
+stage & parameter & value \\
+\midrule
+fabric & size, texture resolution & 300\,mm, $1024^2$ \\
+canting & $T_0$, $T_{\mathrm{env}}$, $T_{\min}$, $\tau$ & 78, 28, 52$^\circ$C, 20\,s \\
+ & flow $Q$, nib width $w_0$, $h_{\max}$ & 3\,mm$^3$/s, 1.1\,mm, 0.45\,mm \\
+cloth & grid, spacing $L$ & $56^2$, 5.45\,mm \\
+ & $k$, $k_{\mathrm{shear}}$, $k_b$ (s$^{-2}$) & $1.5\!\cdot\!10^5$, $7.5\!\cdot\!10^4$, $6\!\cdot\!10^4$ \\
+ & substeps, strain limit & 16, 8\% \\
+crack & $\varepsilon_{c0}$, $\phi$, low threshold & 0.015, 0.4, 0.5 \\
+ & warp, hysteresis iterations & 0.8\,mm, 48 \\
+dye & $D_u$, $D_v$ (mm$^2$/s); $k_b$ (s$^{-1}$); $c$ & 0.02, 0.012; 0.5; 0.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Own and borrowed work.}
+No code was copied from other projects. Techniques taken from the literature (Provot strain
+limiting, quadratic bending, GGX, Canny-style hysteresis, two-pass Voronoi border distance) were
+reimplemented. 
+
+\paragraph{Use of generative AI}
+At the group's request, the source code, the evaluation scripts and the
+first draft of this report were written by an AI assistant (Claude, Anthropic), as were the later
+revision of the curvature estimate, its evaluation and the corresponding text. The group chose
+the topic and direction, specified what the simulator should do, tested it, measured its
+performance on their own hardware, edited this report and prepared the video.
+
+\section{Results and Evaluation}
+Figure~\ref{fig:teaser} shows a complete two-colour kawung produced with the seeded demo, and
+Figure~\ref{fig:pipeline} its intermediate states. The experiments below are run from the
+evaluation page at $1024^2$; all except the timings do not depend on the hardware.
+
+\subsection{Canting}
+Figure~\ref{fig:canting} draws the same short stroke at four hand speeds and four times since
+the canting was dipped, then dyes the cloth. Slow strokes with fresh wax are wide, thick and
+fully resist the dye. Faster strokes are thinner, and dye wicks under them from both sides.
+Strokes drawn with wax that has cooled for ten seconds or more barely penetrate the cloth and
+no longer resist, and after about 14\,s the wax freezes in the spout partway through a slow
+stroke. This reproduces why artisans dip the canting every few strokes and draw steadily.
+
+\begin{figure}[t]
+  \includegraphics[width=\columnwidth]{figures/canting.pdf}
+  \caption{The same stroke drawn at four hand speeds and four times since the canting was dipped. (a) Wax thickness; brighter is thicker. (b) The cloth after a 40\,s indigo bath and wax removal.}
+  \Description{Two grids of short wavy strokes. Slow, fresh strokes are thick and stay white after dyeing; fast or old strokes vanish.}
+  \label{fig:canting}
+\end{figure}
+
+\subsection{Diffusion solver}\label{sec:solver}
+We start from a Gaussian of $\sigma_0=2$\,mm without wax and compare with the analytic solution
+$\sigma^2(t)=\sigma_0^2+2Dt$ after $T=300$\,s, at $1024^2$ (Table~\ref{tab:solver},
+Figure~\ref{fig:solver}). With float32 storage the relative $L_2$ error stays below 0.07\% for
+every step size up to the stability limit and diverges just above it, as predicted for explicit
+Euler. The anisotropic case ($D_u=0.03$, $D_v=0.01$, $c=0.9$) has 0.053\% error. Our first
+version stored dye in half floats: increments $\Delta t\,\nabla^2 c$ smaller than the half-float
+spacing were rounded away, and the error grew to 31\% as the step got smaller. We therefore
+store dye in float32.
+
+\begin{table}[t]
+\caption{Relative $L_2$ error of the dye solver after 300\,s against the analytic solution,
+for step sizes relative to the stability limit.}
+\label{tab:solver}
+\small
+\begin{tabular}{rrrr}
+\toprule
+$\Delta t/\Delta t_{\max}$ & steps & float32 & float16 \\
+\midrule
+0.25 & 1118 & 0.034\% & 31.5\% \\
+0.50 & 559 & 0.015\% & 18.2\% \\
+0.90 & 311 & 0.051\% & 10.2\% \\
+0.99 & 282 & 0.062\% & 8.3\% \\
+1.05 & 266 & diverged ($10^{4}$\%) & diverged \\
+1.20 & 233 & diverged & diverged \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \includegraphics[width=\columnwidth]{figures/solver.pdf}
+  \caption{Error of the dye solver against step size, on a logarithmic scale. Half-float storage loses small increments; float32 stays accurate up to the stability limit. Both diverge beyond it (Table~\ref{tab:solver}).}
+  \Description{Line chart. Float32 error stays below 0.1 percent; float16 error is between 8 and 32 percent.}
+  \label{fig:solver}
+\end{figure}
+
+\subsection{Cracks follow folds}
+\begin{figure*}[t]
+  \panel{0.193\textwidth}{comparison_a.png}{(a) Curvature $K$}\hfill
+  \panel{0.193\textwidth}{comparison_b.png}{(b) Our cracks}\hfill
+  \panel{0.193\textwidth}{comparison_c.png}{(c) Baseline cracks}\hfill
+  \panel{0.193\textwidth}{comparison_d.png}{(d) Ours, dyed}\hfill
+  \panel{0.193\textwidth}{comparison_e.png}{(e) Baseline, dyed}
+  \caption{Same wax and same crumpling. (a) Recorded curvature. (b, c) Cracks in the wax with our method and with the random-seed baseline. (d, e) The same cloth after an indigo bath and wax removal. Our main cracks run along the folds, with a fine procedural network around them; the baseline spreads a uniform cell network over all waxed areas.}
+  \Description{A curvature map and crack patterns of the fold-driven method and of a random cell baseline, before and after dyeing.}
+  \label{fig:comparison}
+\end{figure*}
+
+\paragraph{Curvature check.} We bend the cloth into a cylinder of radius 20\,mm whose axis is turned
+in steps of $7.5^\circ$ relative to the grid. The recovered curvature is within 0.8\% of $1/r$ and
+the fold direction within $0.1^\circ$ at every angle. Our first version used the dihedral angle of
+mesh edges and took the direction of the sharpest edge. It could only return $0$, $45$, $90$ or
+$135^\circ$ and underestimated curvature by up to 50\% between them.
+
+\paragraph{Alignment.} We cover the cloth with uniform wax ($h=0.25$\,mm, $P=1$), crumple it three
+times with five random seeds, and compute cracks with our method and with the baseline, tuning the
+baseline cell size (12.4--17.0\,mm) by bisection so that both cover the same fraction of the wax.
+For every crack pixel we estimate the crack direction from a $7\times7$ structure tensor of the
+crack map and compare it with the fold direction $\theta$ at that pixel (Table~\ref{tab:align},
+Figure~\ref{fig:hist}). 70.3\% of our crack pixels lie within $15^\circ$ of the fold direction,
+against 16.4\% for the baseline and 16.7\% expected for random orientation.
+
+Since our cracks are extracted from the fold field, high alignment is partly by construction, and
+this experiment verifies the extraction rather than the realism of the cracks. To test whether the
+score could come from the mesh or from the measurement, we also score each crack map against the
+folds of the other four crumples: alignment drops to 17.1\%, the level of chance. The control was
+needed. With the first, edge-based version it gave 25.9\% (against 54.3\% for the matching folds),
+because 86\% of its crack pixels lay within $10^\circ$ of a mesh edge direction, where chance is
+44\%. The present version has 50\%. Crack pixels also sit on 21\% higher curvature than the waxed
+area on average, while baseline cracks sit on average curvature. The threshold $C>0.5$ counts only
+the main cracks; the faint procedural secondary network is excluded and does not follow the folds.
+Figure~\ref{fig:comparison} shows the visual difference.
+
+\begin{table}[t]
+\caption{Crack statistics over five crumpling seeds (mean $\pm$ s.d.). Coverage: fraction of
+waxed pixels with $C>0.5$. Mesh: fraction within $10^\circ$ of a mesh
+edge direction (chance 44\%). Locality: mean $K$ at crack pixels divided by mean $K$ over the wax.
+Other folds: our cracks scored against the folds of the other crumples.}
+\label{tab:align}
+\small\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lccccc}
+\toprule
+ & coverage & mean angle & within $15^\circ$ & mesh & locality \\
+\midrule
+Ours & 3.3$\pm$0.4\% & 13.4$\pm$0.4$^\circ$ & 70.3$\pm$1.2\% & 50$\pm$4\% & 1.21$\pm$0.03 \\
+Other folds & 3.3$\pm$0.4\% & 45.0$\pm$2.7$^\circ$ & 17.1$\pm$2.7\% & 50$\pm$4\% & 1.01$\pm$0.01 \\
+Baseline & 3.4$\pm$0.4\% & 44.9$\pm$0.5$^\circ$ & 16.4$\pm$1.0\% & 47$\pm$3\% & 1.00$\pm$0.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \includegraphics[width=\columnwidth]{figures/hist.pdf}
+  \caption{Angle between crack and fold direction in bins of $10^\circ$, averaged over five seeds. Dashed line: uniform distribution.}
+  \Description{Bar chart. Over half of our crack pixels are within 10 degrees of the fold; the control and the baseline are uniform.}
+  \label{fig:hist}
+\end{figure}
+
+\subsection{Parameters}
+On fixed folds, crack coverage grows with wax thickness and paraffin fraction
+(Figure~\ref{fig:params}): thin soft wax (0.1\,mm, $\phi=0$) does not crack at all, while thick or
+brittle wax cracks along every crest, where coverage saturates at about 6\%. This matches the
+artisans' rule that thick, paraffin-rich wax gives more crackle. Figure~\ref{fig:paraffin} shows
+the effect on the kawung motif with the same folds: with pure beeswax only the sharpest folds
+crack, and with more paraffin cracks appear along gentler folds and widen.
+
+\begin{figure}[t]
+  \panel{0.32\columnwidth}{paraffin_a.png}{(a) $\phi=0$}\hfill
+  \panel{0.32\columnwidth}{paraffin_b.png}{(b) $\phi=0.5$}\hfill
+  \panel{0.32\columnwidth}{paraffin_c.png}{(c) $\phi=1$}
+  \caption{Same wax and folds with paraffin fraction $\phi=0$, 0.5 and 1, after an indigo bath.}
+  \Description{Three close-ups of the motif with no, medium and full paraffin; cracks become more numerous and wider.}
+  \label{fig:paraffin}
+\end{figure}
+
+\begin{figure}[t]
+  \includegraphics[width=\columnwidth]{figures/params.pdf}
+  \caption{Crack coverage (\% of waxed area) against paraffin fraction and wax thickness.}
+  \Description{Heat map of crack coverage, rising from 0 percent for thin soft wax to 6.4 percent for thick brittle wax.}
+  \label{fig:params}
+\end{figure}
+
+\subsection{Cloth integrator}
+We compress the cloth as in a squeeze without strain limiting for 3\,s and record stability
+(Table~\ref{tab:euler}). Forward Euler diverges within 2--24 frames for up to 64 substeps; with
+128 substeps it stays finite but springs stretch by 75\%. Symplectic Euler is stable from 16
+substeps with a maximum strain of 25\%, so it allows an 8 times larger time step.
+
+\begin{table}[t]
+\caption{Cloth stability over a 3\,s squeeze without strain limiting ($k=1.5\cdot10^5$\,s$^{-2}$,
+$k_b=6\cdot10^4$\,s$^{-2}$). Entries: frame of divergence, or maximum spring strain if stable.}
+\label{tab:euler}
+\small
+\begin{tabular}{rrcc}
+\toprule
+substeps & $\Delta t$ (ms) & forward Euler & symplectic Euler \\
+\midrule
+8 & 2.08 & frame 2 & frame 2 \\
+16 & 1.04 & frame 2 & stable, 25\% \\
+32 & 0.52 & frame 5 & stable, 25\% \\
+64 & 0.26 & frame 24 & stable, 25\% \\
+128 & 0.13 & stable, 75\% & stable, 25\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Performance}
+Table~\ref{tab:perf} lists the time per stage on the group's Apple M2 in Chrome~159 (ANGLE on
+Metal). Rows marked $\dagger$ predate the current curvature code. Each stage is repeated ten times and timed until a one-pixel \texttt{readPixels} from
+the texture it writes returns; \texttt{gl.finish()}, or reading from the canvas, did not wait for
+off-screen passes in this setup and gave times that were too small. The cloth simulation runs on
+the CPU and does not depend on the texture resolution: one 60\,Hz frame of crumpling takes
+15.6\,ms and the hanging cloth 23.0\,ms, so the cloth is the bottleneck of the crumpling and 3D
+stages. On the GPU, crack extraction and dye diffusion dominate and grow with the number of
+texels; crack extraction is recomputed every frame only while its tab is open, and 48 of its 52
+full-screen passes are hysteresis iterations. At the default $1024^2$ every stage stays interactive;
+$2048^2$ is usable for final renders but slows crack editing to about 10 frames per second.
+
+\begin{table}[t]
+\caption{Time per stage in milliseconds on an Apple M2 (Chrome 159).}
+\label{tab:perf}
+\small
+\begin{tabular}{lrrr}
+\toprule
+stage & $512^2$ & $1024^2$ & $2048^2$ \\
+\midrule
+canting stroke (186\,mm) & 0.64 & 0.88 & 1.40 \\
+cloth step, crumpling (CPU)$^\dagger$ & 16.1 & 15.6 & 15.7 \\
+cloth step, 3D view (CPU)$^\dagger$ & 23.2 & 23.0 & 23.5 \\
+curvature raster$^\dagger$ & 0.48 & 0.55 & 0.84 \\
+crack extraction$^\dagger$ & 3.65 & 17.1 & 99.5 \\
+dye, 20 iterations & 3.07 & 11.5 & 96.9 \\
+colour (Beer--Lambert) & 0.06 & 0.13 & 0.70 \\
+3D render & 0.21 & 0.25 & 1.12 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\begin{minipage}{\columnwidth}\footnotesize $^\dagger$ Measured with the first, edge-based curvature code and not repeated after it was replaced.\end{minipage}
+\end{table}
+
+\section{Discussion}
+Our model explains \emph{where} batik cracks form from how the cloth was handled, and the
+evaluation confirms that the extracted cracks align with the simulated folds and not with the mesh.
+It does not show that real batik cracks do the same. Several simplifications remain. The cloth has
+no self-collision, so tightly crumpled layers can pass through each other, and its 5.45\,mm grid
+limits how sharp a fold can be. The fracture criterion is a threshold on a strain field rather
+than a fracture simulation: we do not model stress release, so neighbouring parallel folds can
+all crack, and the secondary network is procedural. Our baseline isolates crack placement but is
+not a full reimplementation of the distance-transform method. Finally, we have not yet compared
+against photographs of real batik under controlled crumpling, nor run a perceptual study. A
+natural next step is to wax and crumple real cloth along known folds and compare the resulting
+crack orientations with the simulation.
+
+\section{Contribution of Each Member}
+The source code, the evaluation scripts and the first draft of this report were written by an AI
+assistant at the group's request, as was a later revision (see Implementation). The members contributed as follows.
+\begin{itemize}
+\item \textbf{Yafi Alifuddin} (2406437155): proposed the topic and the research direction,
+specified the requirements and coordinated the work with the AI assistant, ran the performance
+measurements on the group's Apple M2 machine, and edited the report. Presents the idea and the
+canting stage in the video.
+\item \textbf{Rafalah Izak} (2406417790): tested the cloth crumpling and crack stages, reviewed
+the Method sections on curvature and cracking, and presents these stages in the video.
+\item \textbf{Josiah Naphta Simorangkir} (2406414593): tested the dyeing, diffusion and colour
+stages, checked the diffusion-solver experiment, and presents these stages in the video.
+\item \textbf{M Naufal Zhafran Rabiul B} (2406361694): tested the 3D view, checked the evaluation
+experiments and figures, presents the evaluation and edits the video.
+\end{itemize}
+
+\newpage
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

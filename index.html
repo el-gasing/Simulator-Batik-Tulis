@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulator Batik Tulis</title>
+  <meta name="claude:search" content="Interactive batik tulis simulator in the browser. Draw wax with a canting, crumple the cloth, compute crackle from the simulated folds, dye and remove the wax, then view the fabric in 3D. Dark side panel with stage tabs and sliders beside a square WebGL canvas.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <div id="canvas-wrap">
+      <canvas id="gl" width="1024" height="1024"></canvas>
+      <div id="hud"><span id="fps">-- fps</span> <span id="timings"></span></div>
+    </div>
+
+    <aside id="panel">
+      <h1>Simulator Batik Tulis</h1>
+
+      <section>
+        <h2>Tahap</h2>
+        <div id="stage-tabs" class="tabs"></div>
+        <p id="stage-help" class="help"></p>
+      </section>
+
+      <section>
+        <h2>Parameter tahap</h2>
+        <div id="stage-params"></div>
+      </section>
+
+      <section>
+        <h2>Tampilan</h2>
+        <label>Tekstur
+          <select id="view-select"></select>
+        </label>
+        <label class="row"><input type="checkbox" id="run-toggle" checked> Jalankan simulasi</label>
+      </section>
+
+      <section>
+        <h2>Debug dan evaluasi</h2>
+        <div class="buttons">
+          <button id="btn-demo">Demo otomatis</button>
+          <button id="btn-test-wax">Isi malam uji</button>
+          <button id="btn-test-fold">Isi lipatan uji</button>
+          <button id="btn-test-crack">Isi retak uji</button>
+          <button id="btn-test-dye">Isi warna uji</button>
+          <button id="btn-reset">Reset kain</button>
+          <button id="btn-png">Simpan PNG</button>
+        </div>
+        <label class="row"><input type="checkbox" id="sync-timing"> Ukur waktu per tahap (lebih lambat)</label>
+      </section>
+
+      <p id="status" class="help"></p>
+    </aside>
+  </main>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

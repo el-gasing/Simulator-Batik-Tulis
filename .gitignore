@@ -1,0 +1,15 @@
+.DS_Store
+node_modules/
+*.log
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.out
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+/video/
+*-FinalProject.zip
+report/figures/shot_*.png
+report/main.pdf
+report/*.log

@@ -1,0 +1,2 @@
+{"note":"E1 diulang dengan tekstur pewarna RGBA16F (half-float), sebelum diganti RGBA32F. res 1024, D=0.02, T=300 s, sigma0=2 mm",
+ "rows":[{"cfl":0.25,"steps":1118,"relL2":0.3148},{"cfl":0.5,"steps":559,"relL2":0.1816},{"cfl":0.9,"steps":311,"relL2":0.1015},{"cfl":0.99,"steps":282,"relL2":0.0828},{"cfl":1.05,"steps":266,"relL2":620841.6},{"cfl":1.2,"steps":233,"relL2":2388206.1}]}
